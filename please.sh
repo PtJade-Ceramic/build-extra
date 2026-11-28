@@ -451,6 +451,9 @@ create_sdk_artifact () { # [--out=<directory>] [--git-sdk=<directory>] [--archit
 		;;
 	--head=*)
 		head=${1#*=}
+		# prevent git.exe from mangling `$head:$path`
+		MSYS2_ARG_CONV_EXCL="${MSYS2_ARG_CONV_EXCL:+$MSYS2_ARG_CONV_EXCL;}$head"
+		export MSYS2_ARG_CONV_EXCL
 		;;
 	--keep-worktree)
 		keep_worktree=t
@@ -621,7 +624,24 @@ create_sdk_artifact () { # [--out=<directory>] [--git-sdk=<directory>] [--archit
 		# Unpack UPX-packed DLLs; keep the filter itself out of the artifact
 		worktree_git_dir="$(cygpath -au "$(git -C "$output_path" rev-parse --absolute-git-dir)")" &&
 		git -C "$output_path" show HEAD:.large-dll-filter.sh >"$worktree_git_dir/large-dll-filter.sh" &&
-		git -C "$output_path" show HEAD:${PREFIX#/}/bin/upx.exe >"$worktree_git_dir/upx.exe" &&
+		todo=upx.exe &&
+		done= &&
+		while test -n "$todo"
+		do
+			file="${todo%% *}" &&
+			todo="${todo#"$file"}" &&
+			todo="${todo# }" &&
+			done="$done $file" &&
+			git -C "$output_path" show HEAD:${PREFIX#/}/bin/$file >"$worktree_git_dir/$file" ||
+			die "Could not extract %s\n" "$file"
+			for dll in $(git -C "$output_path" grep -a -h -o -E '[A-Za-z0-9_.+-]+\.[dD][lL][lL]' HEAD -- ${PREFIX#/}/bin/$file)
+			do
+				case " $done $todo " in *" $dll "*) continue;; esac
+				git -C "$output_path" rev-parse -q --verify HEAD:${PREFIX#/}/bin/$dll >/dev/null ||
+				continue
+				todo="${todo:+$todo }$dll"
+			done
+		done &&
 		git -C "$output_path" config --worktree filter.upx.clean \
 			"PATH=\"$worktree_git_dir:\$PATH\" bash \"$worktree_git_dir/large-dll-filter.sh\" clean" &&
 		git -C "$output_path" config --worktree filter.upx.smudge \
@@ -640,6 +660,7 @@ create_sdk_artifact () { # [--out=<directory>] [--git-sdk=<directory>] [--archit
 
 		# Pacman
 		/usr/bin/pacman.exe
+		/usr/bin/pacman-conf.exe
 		/usr/bin/pactree.exe
 		/usr/bin/msys-gpg*.dll
 		/usr/bin/gpg.exe
@@ -846,20 +867,23 @@ create_sdk_artifact () { # [--out=<directory>] [--git-sdk=<directory>] [--archit
 			"$output_path/etc/xml/catalog"
 	fi &&
 	# Hard-link identical files, so that `tar` stores them only once
-	(cd "$output_path" &&
-	 first_oid= &&
-	 git -c core.quotePath=false ls-files -st |
-	 sed -n 's/^H 100644 \([^ ]*\) 0\t/\1 /p' | sort | uniq -w 40 -D |
-	 while read -r oid path
-	 do
-		if test "$oid" = "$first_oid"
-		then
-			ln -f "$first_path" "$path" || exit
-		else
-			first_oid=$oid
-			first_path=$path
-		fi
-	 done) &&
+	if type ln 2>/dev/null
+	then
+		(cd "$output_path" &&
+		 first_oid= &&
+		 git -c core.quotePath=false ls-files -st |
+		 sed -n 's/^H 100644 \([^ ]*\) 0\t/\1 /p' | sort | uniq -w 40 -D |
+		 while read -r oid path
+		 do
+			if test "$oid" = "$first_oid"
+			then
+				ln -f "$first_path" "$path" || exit
+			else
+				first_oid=$oid
+				first_path=$path
+			fi
+		 done)
+	fi &&
 	if test -z "$keep_worktree"
 	then
 		rm -r "$(cat "$output_path/.git" | sed 's/^gitdir: //')" &&
