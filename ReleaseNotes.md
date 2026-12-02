@@ -1,5 +1,5 @@
-# Git for Windows v2.56.1 Release Notes
-Latest update: November 10th 2026
+# Git for Windows v2.56.1(2) Release Notes
+Latest update: November 30th 2026
 
 ## Introduction
 
@@ -35,6 +35,16 @@ Should you encounter other problems, please first search [the bug tracker](https
 Git is licensed under the GNU General Public License version 2.
 
 Git for Windows is distributed with other components yet, such as Bash, zlib, curl, tcl/tk, perl, MSYS2. Each of these components is governed by their respective license.
+
+## Changes since Git for Windows v2.56.1(2) (November 30th 2026)
+
+### New Features
+
+* Git for Windows’ launchers, including `cmd\git.exe` and `bin\bash.exe`, [now start faster](https://github.com/git-for-windows/MINGW-packages/pull/230).
+
+### Bug Fixes
+
+* When Git for Windows marks loose objects as needed ("freshen") to prevent garbage collection from deleting them, [they are now no longer marked as writable by mistake](https://github.com/git-for-windows/git/pull/6505).
 
 ## Changes since Git for Windows v2.56.1 (November 10th 2026)
 
