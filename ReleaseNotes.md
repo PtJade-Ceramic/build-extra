@@ -39,6 +39,7 @@ Git for Windows is distributed with other components yet, such as Bash, zlib, cu
 * Git Bash and the other MSYS2 programs that come with Git for Windows can now [run inside Windows AppContainer sandboxes](https://github.com/git-for-windows/msys2-runtime/pull/148), such as the process containers of [Microsoft's MXC](https://github.com/microsoft/mxc) ([previously, they would not even start](https://github.com/microsoft/mxc/issues/1061)).
 * Git Bash and the other MSYS2 programs [now work under system-wide Mandatory ASLR](https://github.com/git-for-windows/build-extra/pull/786) without any exclusions. The installer's corresponding workaround option [was removed](https://github.com/git-for-windows/build-extra/pull/788), and exclusions added by previous installs are now removed upon upgrade.
 * Comes with [cURL v8.24.0](https://curl.se/changes.html#8_24_0).
+* Restore the unzip utility to the Git for Windows distribution, which was previously included only as a transitive dependency of other packages. Users, including those using GitHub Actions runners, [relied on unzip being present](https://github.com/actions/runner-images/issues/15504).
 
 ### Bug Fixes
 
@@ -48,6 +49,7 @@ Git for Windows is distributed with other components yet, such as Bash, zlib, cu
 * An MSYS2 runtime regression that could cause SSH to exit unexpectedly with `poll: No error` [has been fixed](https://github.com/git-for-windows/msys2-runtime/commit/7ca9ca523e14f14336c7f36259fa9891c0298508).
 * `git archive` [now preserves 4GB entries](https://github.com/git-for-windows/git/pull/6593) instead of truncating them.
 * Renames that failed because the file in question is opened [are now retried gracefully](https://github.com/git-for-windows/git/pull/6617).
+* Trace2 on Windows [no longer](https://github.com/git-for-windows/git/pull/6552) performs unnecessarily redundant work at startup.
 
 ## Changes since Git for Windows v2.56.1 (November 10th 2026)
 
